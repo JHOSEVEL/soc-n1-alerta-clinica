@@ -1,40 +1,37 @@
-# 02 — Linha do Tempo e Análise de Logs
+# 02 — Linha do Tempo e Análise de Logs (Força Bruta)
 
-> **Aviso:** Todos os eventos abaixo foram extraídos do arquivo `logs-simulados.log` (ambiente fictício de laboratório). IPs externos utilizam faixa de documentação RFC 5737 (`203.0.113.0/24`).
+> **Simulação:** todos os eventos abaixo são fictícios (`Clínica Vida Plena`, `10/03/2026`), criados exclusivamente para estudo de SOC N1 focado em **ataques de força bruta**.
 
-## 1. Linha do Tempo Consolidada (`2026-12-18`, UTC-3)
+## 1. Linha do Tempo Consolidada (`2026-03-10`)
 
-| Horário | Ativo | Origem | Usuário | Evento | Alerta |
-| --- | --- | --- | --- | --- | --- |
-| `06:45:10` | `srv-portal-01` | `10.20.50.12` (VPN) | `carlos.ti` | Login SSH bem-sucedido (fora do horário comercial) | `ALT-2026-003` |
-| `06:46:02` | `srv-portal-01` | `10.20.50.12` (VPN) | `carlos.ti` | Execução de verificação de serviço (`systemctl status`) | `ALT-2026-003` |
-| `06:51:44` | `srv-portal-01` | `10.20.50.12` (VPN) | `carlos.ti` | Sessão SSH encerrada | `ALT-2026-003` |
-| `07:02:11` | `srv-portal-01` | `203.0.113.45` (Ext) | `root`, `admin`, `suporte`, `clinica` | Início de rajada de falhas SSH (18 tentativas em 2m47s) | `ALT-2026-001` |
-| `07:04:58` | `srv-portal-01` | `203.0.113.45` (Ext) | `operador_backup` | Tentativa negada (senha expirada/inválida) | `ALT-2026-001` |
-| `07:05:01` | `fw-borda-01` | `203.0.113.45` (Ext) | — | Regra automática/sugerida: bloqueio temporário (ban) | `ALT-2026-001` |
-| `07:31:05` | `srv-portal-01` | `10.20.2.34` (LAN) | `maria.recepcao` | 6 falhas consecutivas de senha no Portal Web | `ALT-2026-002` |
-| `07:33:40` | `srv-portal-01` | `10.20.2.34` (LAN) | `maria.recepcao` | Login bem-sucedido no Portal Web | `ALT-2026-002` |
-| `07:40:15` | `srv-portal-01` | — | `soc-n1` | Registro de encerramento de `ALT-2026-002` e `ALT-2026-003`; escalonamento de `ALT-2026-001` | — |
+| Horário | Fonte | Usuário / Origem | Evento | Chamado |
+| --- | --- | --- | --- | --- |
+| `06:01:04–06:01:18` | `auth-gw` | `r.souza` / `198.51.100.44` | 5 falhas consecutivas (`bad_password`) em `portal-pep` | `INC-2026-032` |
+| `06:01:25` | `pep-auth` | `r.souza` / `198.51.100.44` | `LOGIN_SUCCESS` externo (`mfa=none`) | `INC-2026-032` |
+| `06:02:11` | `pep-audit` | `r.souza` | Consulta em `module=agenda` (`records=0`, `export=false`) | `INC-2026-032` |
+| `06:03:40` | `siem` | `r.souza` / `198.51.100.44` | Alerta `BRUTE_FORCE_SUCCESS` (severidade `ALTA`) | `INC-2026-032` |
+| `06:05:00` | `iam` | `r.souza` | `ACCOUNT_LOCK` temporário (`suspeita_forca_bruta`) | `INC-2026-032` |
+| `06:12:30` | `firewall` | `198.51.100.44` | IP bloqueado (`reason=brute_force`) | `INC-2026-032` |
+| `06:20:02–06:20:08` | `auth-gw` | `svc-backup` / `10.10.20.8` | 3 falhas internas (`expired_credential`) | `INC-2026-033` |
+| `06:22:10` | `ti-note` | TI | Confirmação de rotação agendada de senha do backup | `INC-2026-033` |
+| `11:02:19–11:02:29` | `auth-gw` | `admin.pep` / `198.51.100.99` | 6 falhas consecutivas em `admin-panel` | Bloqueio admin |
+| `11:03:01` | `iam` | `admin.pep` | `ACCOUNT_LOCK` temporário (`threshold_exceeded`) | Bloqueio admin |
+| `11:03:15` | `firewall` | `198.51.100.99` | IP bloqueado por 24h (`admin_brute_force`) | Bloqueio admin |
+| `15:40:12–15:40:13` | `vpn-gw` / `iam` | `r.souza` / `198.51.100.44` | Nova tentativa negada (`account_locked`) | `INC-2026-032` |
 
 ## 2. Trechos-Chave Interpretados
 
-### Caso A — Acesso fora do horário (`ALT-2026-003`)
+### Força bruta com sucesso (`INC-2026-032` — VP)
 ```text
-2026-12-18T06:45:10-03:00 srv-portal-01 sshd[4102]: Accepted publickey for carlos.ti from 10.20.50.12 port 51204 ssh2
+2026-03-10 06:01:04 auth-gw  FAILED_LOGIN  user=r.souza ip=198.51.100.44 service=portal-pep reason=bad_password
+2026-03-10 06:01:25 pep-auth LOGIN_SUCCESS user=r.souza ip=198.51.100.44 external=true mfa=none
+2026-03-10 06:03:40 siem     ALERT         rule=BRUTE_FORCE_SUCCESS user=r.souza ip=198.51.100.44 severity=ALTA
 ```
-- **Leitura N1:** autenticação por chave SSH (`publickey`) a partir do range interno de VPN (`10.20.50.x`), com ticket de mudança `CHG-0412` previamente aprovado para manutenção preventiva. Sem indício de comprometimento.
+- **Leitura N1:** 5 tentativas em 14 segundos seguidas de login externo válido sem MFA. Risco direto de acesso indevido ao sistema da clínica.
 
-### Caso B — Força bruta externa em SSH (`ALT-2026-001`)
+### Falha de credencial expirada (`INC-2026-033` — FP)
 ```text
-2026-12-18T07:02:11-03:00 srv-portal-01 sshd[4210]: Failed password for invalid user admin from 203.0.113.45 port 44102 ssh2
-2026-12-18T07:04:58-03:00 srv-portal-01 sshd[4249]: Failed password for operador_backup from 203.0.113.45 port 44139 ssh2
-2026-12-18T07:05:01-03:00 fw-borda-01 fail2ban[1820]: [sshd] Ban 203.0.113.45 (threshold=10, window=300s)
+2026-03-10 06:20:02 auth-gw FAILED_LOGIN user=svc-backup ip=10.10.20.8 service=smb reason=expired_credential
+2026-03-10 06:22:10 ti-note NOTE         ticket=INC-2026-033 summary="rotacao de senha do servico de backup agendada"
 ```
-- **Leitura N1:** padrão clássico de dicionário/força bruta automatizada vindo de IP externo (`203.0.113.45`), testando contas genéricas e tentando a conta `operador_backup`. Não houve autenticação bem-sucedida, e o `fail2ban` baniu o IP às `07:05:01`. Exige escalonamento ao N2 para bloqueio definitivo e revisão de exposição da porta 22.
-
-### Caso C — Erro de digitação na recepção (`ALT-2026-002`)
-```text
-2026-12-18T07:31:05-03:00 srv-portal-01 portal-auth[884]: FAILED login user=maria.recepcao src=10.20.2.34 reason=bad_password
-2026-12-18T07:33:40-03:00 srv-portal-01 portal-auth[884]: SUCCESS login user=maria.recepcao src=10.20.2.34
-```
-- **Leitura N1:** 6 erros seguidos de login válido a partir da mesma estação física da recepção (`estacao-recep-04`), compatível com troca recente de senha / Caps Lock ativado.
+- **Leitura N1:** origem interna (`10.10.20.8`), motivo `expired_credential` e confirmação da TI caracterizam falso positivo.
