@@ -1,37 +1,24 @@
-# SOC N1 — Triagem de Alertas em Clínica Fictícia
+# Caso Prático — Triagem de Alerta SOC N1 (Clínica de Saúde)
 
-> **Aviso de simulação:** Todos os logs, IPs (RFC 5737 / RFC 1918), nomes de usuários, ativos e incidentes deste repositório são **100% fictícios**, criados exclusivamente para estudo e portfólio de Analista SOC N1. Nenhum sistema real foi acessado ou afetado.
+**Autor:** Josevel Alves Silva  
+**Foco:** Analista SOC N1 (recebimento de alerta, triagem com evidência, classificação VP/FP, contenção inicial e escalonamento)  
+> ⚠️ **Simulação:** clínica, usuários, IPs, domínios e logs são 100% fictícios, criados para estudo e portfólio.
 
-## O que este projeto prova em 30 segundos
+## O que este projeto demonstra
 
-Este laboratório demonstra, de ponta a ponta, o fluxo operacional de um **Analista SOC N1** usando um cenário realista de uma clínica médica fictícia com monitoramento via **Wazuh (básico)**:
+Neste estudo de caso (`INC-2026-031`), eu conduzo o ciclo básico esperado de um **Analista SOC N1** em uma clínica de saúde com dados sensíveis (LGPD):
 
-- **Detecção e coleta:** leitura estruturada de logs simulados de SSH, VPN e portal web (`logs-simulados.log`).
-- **Triagem e classificação:** diferenciação objetiva entre **Verdadeiro Positivo** (força bruta externa em SSH), **Falso Positivo** (erro de digitação da recepção) e **Atividade Benigna/Autorizada** (manutenção agendada de TI).
-- **Documentação auditável:** linha do tempo correlacionada, fichas individuais de triagem, checklist operacional N1 e relatório final pronto para passagem de turno e escalonamento ao N2.
-- **Playbook reutilizável:** guia prático de resposta inicial com critérios claros de severidade e SLA.
+1. **Receber e registrar** o alerta com horário exato, fonte e descrição bruta;
+2. **Validar com evidência** (logs de e-mail, proxy, PEP e EDR) antes de decidir;
+3. **Classificar** como Verdadeiro Positivo (VP) ou Falso Positivo (FP) e correlacionar alertas do mesmo incidente;
+4. **Conter o básico permitido ao N1** sem parar o atendimento da clínica;
+5. **Escalar corretamente para N2/gestão** com resumo objetivo, linha do tempo e evidências.
 
-## Estrutura do repositório
+## Resumo de Escalonamento (Handoff N1 → N2)
 
-| Arquivo | Descrição |
-| --- | --- |
-| `01-playbook-triagem-soc-clinica.md` | Playbook operacional N1 com fluxo de triagem, matriz de severidade e critérios de escalonamento. |
-| `02-linha-do-tempo-e-logs.md` | Linha do tempo consolidada dos eventos correlacionados e interpretação dos trechos principais do log. |
-| `03-fichas-de-triagem.md` | Três fichas estruturadas (ALT-2026-001, ALT-2026-002 e ALT-2026-003) com evidências e veredito. |
-| `04-relatorio-final.md` | Relatório executivo e técnico final com recomendações de contenção, erradicação e melhoria contínua. |
-| `05-checklist-analista-n1.md` | Checklist rápido de verificação para execução e fechamento de alertas em turno SOC N1. |
-| `logs-simulados.log` | Arquivo bruto de logs simulados usados como evidência primária da investigação. |
-| `playbook-e-relatorio.pdf` | Versão consolidada e formatada para leitura e impressão do playbook e relatório final. |
-
-## Resumo do cenário analisado
-
-- **Ambiente fictício:** Clínica Saúde Vital (`srv-portal-01`, `fw-borda-01`, `estacao-recep-04`).
-- **Janela analisada:** `2026-12-18`, de `06:40` a `08:15` (UTC-3).
-- **Resultado da triagem:**
-  - `ALT-2026-001` — **Verdadeiro Positivo (Alta):** força bruta SSH externa (`203.0.113.45`) → **Escalado para N2**.
-  - `ALT-2026-002` — **Falso Positivo (Baixa):** falhas de senha na recepção (`10.20.2.34`) → **Encerrado em N1**.
-  - `ALT-2026-003` — **Benigno / Autorizado (Média):** acesso SSH via VPN fora do horário com mudança aprovada (`CHG-0412`) → **Encerrado em N1**.
-
-## Autor
-
-**Josevel Silva** — [GitHub](https://github.com/JHOSEVEL) | Foco em Análise SOC N1 (Wazuh básico, triagem, detecção, identificação e escalonamento de alertas).
+- **Incidente:** `INC-2026-031` — Cadeia de phishing, uso indevido de credencial e tentativa de ransomware
+- **Classificação:** Verdadeiro Positivo | **Severidade:** Alta (Crítica no pico do alerta EDR)
+- **Linha do tempo resumida:** `07:42` phishing recebido (4 caixas) → `07:51–07:52` clique e download de `atualizacao.exe` na `REC-02` → `08:03` relato do usuário → `08:21` login externo no PEP (`203.0.113.77`, sem MFA) → `08:52` renomeação em massa local (37 arquivos em Temp)
+- **Contenção N1 aplicada:** e-mail removido das 4 caixas, domínio bloqueado, senha resetada/sessões revogadas (`m.costa`), conta bloqueada temporariamente e `REC-02` desconectada da rede (mantida ligada para preservar evidência)
+- **Motivo do escalonamento:** risco a dado de paciente (acesso ao PEP) e tentativa de ransomware em estação da recepção
+- **Status comprovado em log:** 0 prontuários abertos, sem exportação e sem propagação para outras estações/servidor
