@@ -1,0 +1,37 @@
+# LOGS SIMULADOS - CLINICA SAUDE VITAL (AMBIENTE 100% FICTICIO PARA PORTFOLIO SOC N1)
+# IPs externos: RFC 5737 (203.0.113.0/24) | IPs internos: RFC 1918 (10.20.0.0/16)
+
+2026-12-18T06:45:10-03:00 srv-portal-01 sshd[4102]: Accepted publickey for carlos.ti from 10.20.50.12 port 51204 ssh2: RSA SHA256:SIMULADO_CHG0412
+2026-12-18T06:45:11-03:00 srv-portal-01 sshd[4102]: pam_unix(sshd:session): session opened for user carlos.ti(uid=1003) by (uid=0)
+2026-12-18T06:46:02-03:00 srv-portal-01 sudo[4118]: carlos.ti : TTY=pts/0 ; PWD=/home/carlos.ti ; USER=root ; COMMAND=/bin/systemctl status portal-web
+2026-12-18T06:51:44-03:00 srv-portal-01 sshd[4102]: pam_unix(sshd:session): session closed for user carlos.ti
+
+2026-12-18T07:02:11-03:00 srv-portal-01 sshd[4210]: Failed password for invalid user admin from 203.0.113.45 port 44102 ssh2
+2026-12-18T07:02:19-03:00 srv-portal-01 sshd[4212]: Failed password for invalid user admin from 203.0.113.45 port 44105 ssh2
+2026-12-18T07:02:27-03:00 srv-portal-01 sshd[4215]: Failed password for root from 203.0.113.45 port 44108 ssh2
+2026-12-18T07:02:35-03:00 srv-portal-01 sshd[4217]: Failed password for root from 203.0.113.45 port 44110 ssh2
+2026-12-18T07:02:44-03:00 srv-portal-01 sshd[4219]: Failed password for root from 203.0.113.45 port 44112 ssh2
+2026-12-18T07:02:53-03:00 srv-portal-01 sshd[4221]: Failed password for invalid user suporte from 203.0.113.45 port 44114 ssh2
+2026-12-18T07:03:02-03:00 srv-portal-01 sshd[4223]: Failed password for invalid user suporte from 203.0.113.45 port 44116 ssh2
+2026-12-18T07:03:11-03:00 srv-portal-01 sshd[4225]: Failed password for invalid user clinica from 203.0.113.45 port 44118 ssh2
+2026-12-18T07:03:20-03:00 srv-portal-01 sshd[4227]: Failed password for invalid user clinica from 203.0.113.45 port 44120 ssh2
+2026-12-18T07:03:29-03:00 srv-portal-01 sshd[4229]: Failed password for invalid user teste from 203.0.113.45 port 44122 ssh2
+2026-12-18T07:03:38-03:00 srv-portal-01 sshd[4231]: Failed password for invalid user admin from 203.0.113.45 port 44124 ssh2
+2026-12-18T07:03:47-03:00 srv-portal-01 sshd[4233]: Failed password for invalid user root1 from 203.0.113.45 port 44126 ssh2
+2026-12-18T07:03:56-03:00 srv-portal-01 sshd[4235]: Failed password for invalid user web from 203.0.113.45 port 44128 ssh2
+2026-12-18T07:04:05-03:00 srv-portal-01 sshd[4237]: Failed password for invalid user backup from 203.0.113.45 port 44130 ssh2
+2026-12-18T07:04:14-03:00 srv-portal-01 sshd[4239]: Failed password for root from 203.0.113.45 port 44132 ssh2
+2026-12-18T07:04:26-03:00 srv-portal-01 sshd[4241]: Failed password for invalid user gerente from 203.0.113.45 port 44134 ssh2
+2026-12-18T07:04:41-03:00 srv-portal-01 sshd[4245]: Failed password for invalid user recepcao from 203.0.113.45 port 44136 ssh2
+2026-12-18T07:04:58-03:00 srv-portal-01 sshd[4249]: Failed password for operador_backup from 203.0.113.45 port 44139 ssh2
+2026-12-18T07:05:01-03:00 fw-borda-01 fail2ban[1820]: [sshd] Ban 203.0.113.45 (threshold=10, window=300s)
+
+2026-12-18T07:31:05-03:00 srv-portal-01 portal-auth[884]: FAILED login user=maria.recepcao src=10.20.2.34 reason=bad_password
+2026-12-18T07:31:24-03:00 srv-portal-01 portal-auth[884]: FAILED login user=maria.recepcao src=10.20.2.34 reason=bad_password
+2026-12-18T07:31:48-03:00 srv-portal-01 portal-auth[884]: FAILED login user=maria.recepcao src=10.20.2.34 reason=bad_password
+2026-12-18T07:32:15-03:00 srv-portal-01 portal-auth[884]: FAILED login user=maria.recepcao src=10.20.2.34 reason=bad_password
+2026-12-18T07:32:49-03:00 srv-portal-01 portal-auth[884]: FAILED login user=maria.recepcao src=10.20.2.34 reason=bad_password
+2026-12-18T07:33:12-03:00 srv-portal-01 portal-auth[884]: FAILED login user=maria.recepcao src=10.20.2.34 reason=bad_password
+2026-12-18T07:33:40-03:00 srv-portal-01 portal-auth[884]: SUCCESS login user=maria.recepcao src=10.20.2.34
+
+2026-12-18T07:40:15-03:00 soc-console triage[901]: ALT-2026-002=FALSE_POSITIVE(CLOSED_N1) ALT-2026-003=BENIGN_CHG0412(CLOSED_N1) ALT-2026-001=TRUE_POSITIVE(ESCALATED_N2)
