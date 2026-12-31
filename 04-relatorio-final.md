@@ -1,39 +1,69 @@
-# 04 — Relatório Final de Triagem e Resposta Inicial
+# Relatório Final de Triagem SOC N1 — Clínica Vida Plena
 
-> **Aviso de simulação:** Este relatório documenta um exercício **100% fictício** de triagem SOC N1 na "Clínica Saúde Vital". Os dados servem exclusivamente para demonstração técnica de portfólio.
+**Data do turno:** `10/03/2026`  
+**Analista:** Josevel Alves Silva (SOC N1)  
+**Incidente principal:** `INC-2026-031`
 
-## 1. Resumo Executivo
+> **Simulação:** clínica, usuários, IPs, domínios e logs são 100% fictícios, criados para estudo e portfólio.
 
-Na janela analisada (`2026-12-18`, de `06:40` a `08:15` UTC-3), foram triados **3 alertas** gerados pelo monitoramento simulado no Wazuh:
+---
 
-- **1 Verdadeiro Positivo (`ALT-2026-001` — Severidade Alta):** ataque automatizado de força bruta SSH contra `srv-portal-01` a partir do IP externo `203.0.113.45`. **Não houve acesso bem-sucedido**; o IP foi banido pelo `fail2ban` às `07:05:01` e o caso foi **escalado para N2**.
-- **1 Falso Positivo (`ALT-2026-002` — Severidade Baixa):** falhas de digitação de senha pela usuária `maria.recepcao` na estação interna `estacao-recep-04`, encerrado em N1.
-- **1 Atividade Benigna/Autorizada (`ALT-2026-003` — Severidade Média):** manutenção preventiva realizada por `carlos.ti` via VPN (`CHG-0412`), encerrado em N1.
+## 1. O que aconteceu (em resumo simples)
 
-## 2. Impacto e Risco Observado
+Durante o turno da manhã, a recepção recebeu um e-mail falso se passando por convênio (`suporte@convenio-saude-seguro.example`). Na estação **`REC-02`**, a usuária **`m.costa`** clicou no link, digitou a senha e baixou um arquivo suspeito chamado `atualizacao.exe`.
 
-- **Confidencialidade:** sem evidência de vazamento ou login não autorizado no período analisado.
-- **Integridade:** nenhuma alteração indevida de serviço ou arquivo registrada nos logs coletados.
-- **Disponibilidade:** nenhum impacto percebido no portal de agendamento (`srv-portal-01`), embora a exposição direta do SSH na internet mantenha risco elevado de ataques contínuos.
+Pouco depois, houve um login externo na conta dela no sistema da clínica (PEP) usando o IP **`203.0.113.77`** (sem MFA). Em seguida, o antivírus/EDR detectou o arquivo `atualizacao.exe` tentando renomear **37 arquivos** dentro da pasta temporária da estação (`C:\Users\m.costa\Temp`).
 
-## 3. Ações Executadas pelo SOC N1
+**Resultado:** o problema foi contido a tempo. **Nenhum prontuário de paciente foi aberto ou exportado**, e o arquivo não se espalhou para outros computadores ou para o servidor.
 
-1. Correlação dos logs de SSH, firewall/VPN e portal web no arquivo `logs-simulados.log`.
-2. Classificação e documentação dos 3 alertas nas fichas individuais (`03-fichas-de-triagem.md`).
-3. Validação da mudança aprovada `CHG-0412` antes do encerramento do alerta fora do horário.
-4. Preparação de pacote de evidências e escalonamento de `ALT-2026-001` ao Analista SOC N2.
+---
 
-## 4. Recomendações Priorizadas
+## 2. Linha do tempo resumida (`INC-2026-031`)
 
-| Prioridade | Recomendação | Objetivo |
-| --- | --- | --- |
-| **Alta** | Restringir a porta `22/TCP` (SSH) exclusivamente à rede interna e VPN | Eliminar superfície de força bruta vinda da internet |
-| **Alta** | Bloquear permanentemente `203.0.113.45` no `fw-borda-01` (após validação N2) | Impedir reincidência após expiração do ban temporário |
-| **Média** | Desabilitar login SSH por senha e exigir chave SSH + MFA na VPN | Reduzir risco de comprometimento de credenciais |
-| **Média** | Revisar necessidade e expiração da conta `operador_backup` | Aplicar princípio do menor privilégio |
-| **Baixa** | Ajustar regra do portal web para reduzir ruído de erros rápidos seguidos de login válido | Diminuir fadiga de alertas no N1 |
+- **`07:42`** — E-mail de phishing chegou em 4 caixas da recepção (`spf=fail`, `dkim=none`).
+- **`07:51–07:52`** — Clique no link, envio de senha e download de `atualizacao.exe` na `REC-02`.
+- **`08:03`** — Recepção avisou o suporte por telefone e o chamado `INC-2026-031` foi aberto.
+- **`08:18–08:19`** — E-mail removido das 4 caixas, domínio bloqueado, senha resetada e 2 sessões encerradas.
+- **`08:21–08:25`** — Login externo (`203.0.113.77`) no módulo `agenda` (0 prontuários abertos).
+- **`08:35`** — Conta `m.costa` bloqueada temporariamente e caso escalado para N2 e gestão.
+- **`08:52`** — EDR alertou renomeação em massa de 37 arquivos em `Temp` (severidade Crítica).
+- **`08:55`** — Estação `REC-02` desconectada da rede (mantida ligada para não perder evidências).
+- **`09:10–09:40`** — N2 confirmou tentativa de ransomware apenas local; demais estações e servidor limpos, backup íntegro.
+- **`16:00`** — Chamado encerrado como **Verdadeiro Positivo** (severidade final: **Alta**).
 
-## 5. Passagem de Turno / Handoff para N2
+---
 
-- **Ticket em aberto:** `ALT-2026-001` (`203.0.113.45` → `srv-portal-01`).
-- **Pendência para N2:** confirmar bloqueio permanente no firewall, verificar se há logs de outros hosts com o mesmo IP nos últimos 7 dias e validar endurecimento do `sshd_config`.
+## 3. O que foi feito pelo N1 (Contenção inicial)
+
+- Apagou o e-mail suspeito das 4 caixas de entrada.
+- Bloqueou o domínio falso no firewall.
+- Trocou a senha da conta `m.costa`, encerrou sessões abertas e depois bloqueou a conta temporariamente.
+- Desconectou a `REC-02` da rede sem desligar o computador.
+- Escalou o caso para o N2 e informou a gestão sobre o impacto (sem vazamento de dados / LGPD).
+
+---
+
+## 4. Outros chamados do mesmo turno
+
+| Chamado | Tipo | O que era | Situação |
+| --- | --- | --- | --- |
+| `INC-2026-032` | Verdadeiro Positivo | Força bruta com sucesso na conta `r.souza` (`198.51.100.44`, sem MFA) | Conta e IP bloqueados; monitorar |
+| `INC-2026-033` | Falso Positivo | Falhas de senha do `svc-backup` durante troca agendada pela TI | Encerrado |
+| `INC-2026-034` | Atividade esperada | Exportação de 120 registros no faturamento (`recepcao3`), confirmada pela gestão | Encerrado |
+| `INC-2026-035` | Em aberto (N2) | Tentativa de conexão bloqueada na `REC-04` para `93.184.216.34:4444` | Passado para o próximo turno |
+
+---
+
+## 5. Lições aprendidas e melhorias simples
+
+1. **Ativar MFA (duplo fator) para todas as contas** — evitaria os logins externos em `m.costa` e `r.souza` mesmo com senha descoberta.
+2. **Bloquear download/execução de `.exe` por e-mail e navegador na recepção.**
+3. **Treinamento rápido contra phishing** — reforçar que a equipe pode avisar imediatamente sem culpa (como fez a `recepcao1`).
+4. **Manter backup isolado e testado** — no turno, o backup de `SRV-ARQ` (`48.2 GB`) estava íntegro e salvo em cofre isolado.
+
+---
+
+## 6. Passagem de turno (N1 → N2)
+
+- **`INC-2026-031`:** encerrado, com `REC-02` recolhida para análise e sem impacto em dados de pacientes.
+- **Pendências para N2:** acompanhar o **`INC-2026-035`** (`REC-04`) e manter monitoramento da conta **`r.souza`** e do IP `198.51.100.44`.
